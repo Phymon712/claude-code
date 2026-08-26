@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#05070a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Flip HUD</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <div id="hud" class="hud" data-view="dial">
+      <header class="bar">
+        <span class="state">
+          <i id="statusDot" class="dot"></i>
+          <span id="statusText">待命</span>
+        </span>
+        <span class="chips">
+          <button id="langChip" class="chip" type="button" title="识别语言">ZH</button>
+          <button id="ttsChip" class="chip icon" type="button" title="朗读回复" aria-label="朗读回复">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              <path
+                d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </span>
+      </header>
+
+      <main class="stage">
+        <!-- 转盘：选 Agent -->
+        <section id="dialView" class="view dial-view" aria-label="选择 Agent">
+          <div class="caret" aria-hidden="true"></div>
+          <svg
+            id="dial"
+            class="dial"
+            viewBox="-100 -100 200 200"
+            role="listbox"
+            aria-label="Agent 转盘"
+          >
+            <circle class="dial-rim" cx="0" cy="0" r="86" />
+            <circle class="dial-rim faint" cx="0" cy="0" r="72" />
+            <g id="ring"></g>
+            <circle class="dial-hub" cx="0" cy="0" r="46" />
+          </svg>
+          <div class="hub-label">
+            <div id="hubGlyph" class="hub-glyph">◈</div>
+            <div id="hubName" class="hub-name">助手</div>
+          </div>
+        </section>
+
+        <!-- 回复：文字流 -->
+        <section id="replyView" class="view reply-view" aria-live="polite">
+          <div class="reply-head">
+            <span id="replyAgent" class="reply-agent">助手</span>
+            <button id="backBtn" class="back" type="button" aria-label="返回转盘">×</button>
+          </div>
+          <p id="askedText" class="asked"></p>
+          <div id="replyText" class="reply"></div>
+          <div id="replyMeta" class="meta"></div>
+        </section>
+      </main>
+
+      <footer class="bar bottom">
+        <div id="hint" class="hint">按住说话</div>
+        <div class="talk-wrap">
+          <button id="talk" class="talk" type="button" aria-label="按住说话">
+            <span class="talk-ring" aria-hidden="true"></span>
+            <span class="talk-core">
+              <svg viewBox="0 0 24 24" class="mic" aria-hidden="true">
+                <path
+                  d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M5 11a7 7 0 0 0 14 0M12 18v3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </span>
+          </button>
+          <button id="keyBtn" class="key" type="button" aria-label="打字输入">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect
+                x="2.5"
+                y="6.5"
+                width="19"
+                height="11"
+                rx="2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+              <path
+                d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13.4h1M9.5 13.4h1M13 13.4h1M16.5 13.4h1M8 16h8"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- 打字兜底：没有语音识别权限时也能用 -->
+    <div id="typeSheet" class="sheet" hidden>
+      <form id="typeForm" class="sheet-inner">
+        <input
+          id="typeInput"
+          class="sheet-input"
+          type="text"
+          autocomplete="off"
+          placeholder="输入问题…"
+          enterkeyhint="send"
+        />
+        <button class="sheet-send" type="submit">送出</button>
+      </form>
+    </div>
+
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,524 @@
+/*
+ * Flip HUD — tuned for the Galaxy Z Flip6 cover screen (720x748 px, ~360x374 CSS px).
+ * Everything scales off vmin so the same layout survives the inner screen and a
+ * desktop browser window used for testing.
+ */
+
+:root {
+  --accent: #22d3ee;
+  --bg: #05070a;
+  --bg-2: #0b1016;
+  --ink: #e7f6fb;
+  --ink-dim: #7e93a1;
+  --line: rgba(120, 200, 220, 0.16);
+  --u: 1vmin;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(34, 211, 238, 0.08), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "Inter", "SF Pro Text", "Noto Sans SC", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Faint CRT texture — sells the HUD without costing legibility. */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.35;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.035) 0 1px,
+    transparent 1px 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+.hud {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  padding-top: max(calc(var(--u) * 2), env(safe-area-inset-top));
+  padding-bottom: max(calc(var(--u) * 2), env(safe-area-inset-bottom));
+}
+
+/* ---------- bars ---------- */
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  font-size: clamp(9px, calc(var(--u) * 3.1), 14px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.bar.bottom {
+  flex-direction: column;
+  gap: calc(var(--u) * 1.5);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+}
+
+.dot {
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 2);
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 calc(var(--u) * 2) var(--accent);
+  transition: background 0.2s;
+}
+
+.hud[data-status="listening"] .dot,
+.hud[data-status="thinking"] .dot {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+.hud[data-status="error"] .dot {
+  background: #f87171;
+  box-shadow: 0 0 calc(var(--u) * 2) #f87171;
+}
+.hud[data-status="offline"] .dot {
+  background: #64748b;
+  box-shadow: none;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.chips {
+  display: flex;
+  gap: calc(var(--u) * 1.2);
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  border-radius: 99px;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.8);
+  font: inherit;
+  font-size: clamp(9px, calc(var(--u) * 2.9), 13px);
+  line-height: 1.4;
+}
+
+.chip.icon {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: clamp(22px, calc(var(--u) * 7.5), 34px);
+  height: clamp(16px, calc(var(--u) * 5.4), 26px);
+}
+
+.chip.icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.chip[data-on="1"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ---------- stage / views ---------- */
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.hud[data-view="dial"] .reply-view,
+.hud[data-view="reply"] .dial-view {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.94);
+}
+
+/* ---------- dial ---------- */
+
+.dial-view {
+  align-items: center;
+  justify-content: center;
+}
+
+.dial {
+  position: absolute;
+  width: min(100%, calc(var(--u) * 70));
+  height: min(100%, calc(var(--u) * 70));
+  touch-action: none;
+  cursor: grab;
+}
+
+.dial-rim {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.6;
+}
+.dial-rim.faint {
+  stroke-dasharray: 1 5;
+  opacity: 0.7;
+}
+
+.dial-hub {
+  fill: rgba(8, 14, 20, 0.92);
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 1;
+}
+
+#ring {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#ring.dragging {
+  transition: none;
+}
+
+.tick {
+  stroke: var(--ink-dim);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.tick.on {
+  stroke: var(--accent);
+  opacity: 1;
+}
+
+.slot-glyph {
+  fill: var(--ink-dim);
+  font-size: 9px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  opacity: 0.75;
+}
+.slot-glyph.on {
+  fill: var(--accent);
+  opacity: 1;
+}
+
+.caret {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-left: calc(var(--u) * 1.5) solid transparent;
+  border-right: calc(var(--u) * 1.5) solid transparent;
+  border-top: calc(var(--u) * 2.2) solid var(--accent);
+  filter: drop-shadow(0 0 calc(var(--u)) var(--accent));
+}
+
+.hub-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+  pointer-events: none;
+}
+
+.hub-glyph {
+  font-size: clamp(20px, calc(var(--u) * 9), 44px);
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.hub-name {
+  font-size: clamp(12px, calc(var(--u) * 4.4), 20px);
+  letter-spacing: 0.16em;
+}
+
+/* ---------- reply ---------- */
+
+.reply-view {
+  gap: calc(var(--u) * 1);
+  padding-top: calc(var(--u) * 1);
+}
+
+.reply-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+
+.reply-agent {
+  font-size: clamp(10px, calc(var(--u) * 3.2), 14px);
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.back {
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: clamp(16px, calc(var(--u) * 5.5), 24px);
+  line-height: 1;
+  padding: 0 calc(var(--u));
+}
+
+.asked {
+  flex: none;
+  font-size: clamp(10px, calc(var(--u) * 3.2), 14px);
+  color: var(--ink-dim);
+  border-left: 2px solid var(--line);
+  padding-left: calc(var(--u) * 1.5);
+  max-height: 3.2em;
+  overflow: hidden;
+}
+
+.reply {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  font-size: clamp(14px, calc(var(--u) * 5), 24px);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  scrollbar-width: none;
+  padding-right: calc(var(--u));
+}
+.reply::-webkit-scrollbar {
+  display: none;
+}
+
+.reply.err {
+  color: #fca5a5;
+}
+
+/* Blinking caret while the answer streams in. */
+.reply.streaming::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.1em;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.meta {
+  flex: none;
+  font-size: clamp(8px, calc(var(--u) * 2.7), 12px);
+  color: var(--ink-dim);
+  letter-spacing: 0.08em;
+  min-height: 1.2em;
+}
+
+/* ---------- push to talk ---------- */
+
+.hint {
+  font-size: clamp(9px, calc(var(--u) * 3.1), 14px);
+  color: var(--ink-dim);
+  text-align: center;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+.hint.live {
+  color: var(--ink);
+}
+
+.talk-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.talk {
+  position: relative;
+  width: clamp(52px, calc(var(--u) * 20), 96px);
+  height: clamp(52px, calc(var(--u) * 20), 96px);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bg);
+  touch-action: none;
+}
+
+.talk-core {
+  position: absolute;
+  inset: 12%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--accent) 55%, transparent);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.talk-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  opacity: 0.6;
+}
+
+.hud[data-status="listening"] .talk-core {
+  transform: scale(0.9);
+}
+.hud[data-status="listening"] .talk-ring {
+  animation: sonar 1.1s ease-out infinite;
+}
+
+@keyframes sonar {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.hud[data-status="thinking"] .talk-core {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.mic {
+  width: 46%;
+  height: 46%;
+}
+
+.key {
+  /* Parked beside the (centred) mic so the thumb target stays predictable. */
+  position: absolute;
+  right: calc(var(--u) * 2);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  border-radius: 50%;
+  width: clamp(26px, calc(var(--u) * 9), 44px);
+  height: clamp(26px, calc(var(--u) * 9), 44px);
+  line-height: 1;
+}
+
+.key svg {
+  width: 58%;
+  height: 58%;
+}
+
+/* ---------- typing fallback ---------- */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--u) * 3);
+  background: rgba(3, 6, 9, 0.88);
+  backdrop-filter: blur(2px);
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.sheet-inner {
+  display: flex;
+  gap: calc(var(--u) * 1.5);
+  width: 100%;
+}
+
+.sheet-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--u) * 2);
+  color: var(--ink);
+  padding: calc(var(--u) * 2);
+  font: inherit;
+  font-size: clamp(13px, calc(var(--u) * 4.2), 18px);
+  touch-action: auto;
+  user-select: text;
+}
+
+.sheet-input:focus {
+  outline: 1px solid var(--accent);
+}
+
+.sheet-send {
+  border: 0;
+  border-radius: calc(var(--u) * 2);
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-size: clamp(12px, calc(var(--u) * 3.6), 16px);
+  padding: 0 calc(var(--u) * 2.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
